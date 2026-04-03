@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "VeriText",
+    "slug": "veritext-mobile",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "veritext",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#0c4a6e"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.veritext.mobile"
+    },
+    "android": {
+      "package": "com.veritext.mobile"
+    },
+    "extra": {
+      "apiUrl": "http://127.0.0.1:5000"
+    }
+  }
+}

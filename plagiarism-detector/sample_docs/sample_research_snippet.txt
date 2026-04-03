@@ -1,0 +1,18 @@
+Title: Sample Research Snippet for Plagiarism Testing
+
+This document is provided as a sample upload for local testing of the VeriText plagiarism
+detection system. It mixes original prose with a widely quoted public-domain passage so you
+can observe web matching, semantic similarity, and sentence-level highlighting in the UI.
+
+The quick brown fox jumps over the lazy dog. This pangram contains every letter of the
+English alphabet at least once and is often used for font and keyboard testing.
+
+In academic writing, originality and proper citation are essential. When authors borrow
+ideas from others, they must credit sources clearly to maintain scholarly integrity and
+avoid misleading readers about the provenance of ideas.
+
+To the north of the city lies a river that has shaped trade routes for centuries. Ships
+once anchored near the old stone bridge while merchants negotiated prices for grain,
+cloth, and spices brought from distant ports.
+
+End of sample document.
