@@ -26,6 +26,8 @@ class Document(db.Model):
     filename = db.Column(db.String(512), nullable=False)
     stored_path = db.Column(db.String(1024))
     extracted_text = db.Column(db.Text)
+    # Optional: page the user copied from (browsers do not embed URL in plain-text paste).
+    source_url = db.Column(db.String(2048), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     reports = db.relationship("PlagiarismReport", backref="document", lazy="dynamic")
@@ -65,6 +67,25 @@ class JobStatus(db.Model):
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
 
+def _ensure_sqlite_schema(engine) -> None:
+    """Add columns introduced after first deploy (SQLite has no auto-migrate)."""
+    if not str(engine.url).startswith("sqlite"):
+        return
+    try:
+        from sqlalchemy import inspect, text
+
+        insp = inspect(engine)
+        cols = {c["name"] for c in insp.get_columns("documents")}
+        if "source_url" not in cols:
+            with engine.connect() as conn:
+                conn.execute(
+                    text("ALTER TABLE documents ADD COLUMN source_url VARCHAR(2048)")
+                )
+                conn.commit()
+    except Exception:
+        pass
+
+
 def init_db(app):
     # Default SQLite file at project root (parent of backend/) for stable paths
     _backend_dir = os.path.dirname(os.path.abspath(__file__))
@@ -76,3 +97,4 @@ def init_db(app):
     db.init_app(app)
     with app.app_context():
         db.create_all()
+        _ensure_sqlite_schema(db.engine)

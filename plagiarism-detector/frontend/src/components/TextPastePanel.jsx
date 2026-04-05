@@ -7,7 +7,6 @@ const MIN_CHARS = 40;
  * Paste raw text for plagiarism comparison (same API pipeline as file upload).
  */
 export default function TextPastePanel({ onLoaded, disabled }) {
-  const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [loading, setLoading] = useState(false);
   const [localErr, setLocalErr] = useState("");
@@ -23,7 +22,7 @@ export default function TextPastePanel({ onLoaded, disabled }) {
     }
     setLoading(true);
     try {
-      await onLoaded?.({ text: body, title: title.trim() || undefined });
+      await onLoaded?.({ text: body });
     } catch (e) {
       setLocalErr(e.message || "Could not load text");
     } finally {
@@ -38,21 +37,9 @@ export default function TextPastePanel({ onLoaded, disabled }) {
         <h2 className="text-lg font-semibold text-slate-900">Paste text</h2>
       </div>
       <p className="mt-1 text-sm text-slate-500">
-        Compare pasted content against the web, corpus, and AI detectors — no file
-        required.
+        Paste your content below — same analysis pipeline as file upload.
       </p>
       <label className="mt-4 block text-xs font-medium uppercase tracking-wide text-slate-500">
-        Label (optional)
-      </label>
-      <input
-        type="text"
-        placeholder="e.g. Essay draft"
-        className="mt-1 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 outline-none ring-violet-500 focus:ring-2"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        disabled={disabled || loading}
-      />
-      <label className="mt-3 block text-xs font-medium uppercase tracking-wide text-slate-500">
         Text to analyze
       </label>
       <textarea

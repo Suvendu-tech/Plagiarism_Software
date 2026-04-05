@@ -1,3 +1,5 @@
+import CopyUrlButton from "./CopyUrlButton";
+
 export default function HighlightedReport({ sentences }) {
   if (!sentences?.length) {
     return <p className="text-sm text-slate-500">No sentence breakdown.</p>;
@@ -17,14 +19,17 @@ export default function HighlightedReport({ sentences }) {
           <span className="mr-2 font-mono text-xs text-slate-400">{s.index + 1}</span>
           {s.text}
           {s.matched && s.source_url && (
-            <a
-              href={s.source_url}
-              target="_blank"
-              rel="noreferrer"
-              className="ml-2 text-xs text-brand-600 underline"
-            >
-              source
-            </a>
+            <span className="ml-2 inline-flex flex-wrap items-center gap-2 align-middle">
+              <a
+                href={s.source_url}
+                target="_blank"
+                rel="noreferrer"
+                className="text-xs text-brand-600 underline"
+              >
+                Open site
+              </a>
+              <CopyUrlButton url={s.source_url} label="Copy URL" />
+            </span>
           )}
         </p>
       ))}

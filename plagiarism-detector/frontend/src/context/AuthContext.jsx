@@ -1,4 +1,5 @@
 import { createContext, useContext, useMemo, useState, useEffect } from "react";
+import { setAuthHeader } from "../api/client";
 
 const AuthContext = createContext(null);
 
@@ -9,6 +10,12 @@ export function AuthProvider({ children }) {
   const [userId, setUserId] = useState(() =>
     localStorage.getItem("plagiarism_uid")
   );
+
+  // Keep axios default Authorization in sync (login, refresh, logout).
+  // File upload uses fetch + Bearer token; paste and other routes use api (axios).
+  useEffect(() => {
+    setAuthHeader(token);
+  }, [token]);
 
   useEffect(() => {
     if (token) localStorage.setItem(TOKEN_KEY, token);
@@ -25,10 +32,13 @@ export function AuthProvider({ children }) {
       token,
       userId,
       setAuth: (t, uid) => {
+        // Apply immediately so axios has the header before the next paint / navigation.
+        setAuthHeader(t || null);
         setToken(t);
         setUserId(uid != null ? String(uid) : null);
       },
       logout: () => {
+        setAuthHeader(null);
         setToken(null);
         setUserId(null);
         localStorage.removeItem(TOKEN_KEY);

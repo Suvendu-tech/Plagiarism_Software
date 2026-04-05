@@ -6,7 +6,7 @@ import json
 from typing import Callable, Optional
 
 from database import db, Document, JobStatus, PlagiarismReport, SearchCache
-from ai_detector import predict_ai_probability
+from ai_detector import detect_ai_assistant_hints, predict_ai_probability
 from plagiarism_engine import (
     run_web_plagiarism,
     run_internal_matching,
@@ -61,11 +61,13 @@ def run_plagiarism_pipeline(
     ai_p = float(ai.get("ai_probability", 0))
 
     progress(0.1, "Phase 2/4: Web plagiarism scan (TF-IDF, semantic, n-grams)…")
-    matches, web_sources = run_web_plagiarism(
+    declared_url = (getattr(doc, "source_url", None) or "").strip() or None
+    matches, web_sources, declared_meta = run_web_plagiarism(
         text,
         _cache_get,
         _cache_set,
         progress_cb=progress,
+        declared_source_url=declared_url,
     )
 
     progress(0.8, "Phase 3/4: Internal document database matching…")
@@ -83,8 +85,11 @@ def run_plagiarism_pipeline(
 
     progress(0.95, "Phase 4/4: Finalizing report…")
 
-    result = serialize_engine_result(matches, web_sources, internal_hits, ai_p, pct)
+    result = serialize_engine_result(
+        matches, web_sources, internal_hits, ai_p, pct, declared_source=declared_meta
+    )
     result["ai_method"] = ai.get("method")
+    result["ai_assistant_hints"] = detect_ai_assistant_hints(text)
 
     report = PlagiarismReport(
         document_id=doc.id,

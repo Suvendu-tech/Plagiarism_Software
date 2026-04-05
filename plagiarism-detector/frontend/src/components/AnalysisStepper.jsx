@@ -8,11 +8,11 @@ import {
 } from "lucide-react";
 
 const STEPS = [
-  { id: "document", label: "Document", icon: FileUp, desc: "Text extracted" },
-  { id: "ai", label: "AI scan", icon: Cpu, desc: "Generated-text model" },
-  { id: "web", label: "Web match", icon: Globe2, desc: "TF-IDF & semantics" },
-  { id: "internal", label: "Corpus", icon: Database, desc: "Internal overlap" },
-  { id: "report", label: "Report", icon: FileCheck, desc: "Scores & export" },
+  { id: "document", label: "Ingest", icon: FileUp, desc: "Extract & normalize text" },
+  { id: "ai", label: "AI signals", icon: Cpu, desc: "LLM detector + phrasing hints" },
+  { id: "web", label: "Web corpus", icon: Globe2, desc: "Search & similarity" },
+  { id: "internal", label: "Your library", icon: Database, desc: "Prior uploads" },
+  { id: "report", label: "Verdict", icon: FileCheck, desc: "Export PDF / links" },
 ];
 
 /**
@@ -22,7 +22,7 @@ export default function AnalysisStepper({ activeIndex, checking, progress }) {
   return (
     <div className="rounded-2xl border border-slate-200/80 bg-gradient-to-b from-white to-slate-50/80 p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-900">Checker pipeline</h3>
+        <h3 className="text-sm font-semibold text-slate-900">Analysis pipeline</h3>
         {checking && (
           <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-medium text-brand-800">
             {progress}%

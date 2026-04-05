@@ -52,7 +52,35 @@ def build_pdf_report(report_data: Dict[str, Any], out_path: str) -> str:
     ai = report_data.get("ai_probability", 0)
     story.append(Paragraph(f"<b>Overall plagiarism score:</b> {pct}%", body))
     story.append(Paragraph(f"<b>AI-generated probability:</b> {round(ai * 100, 2)}%", body))
+    hints = report_data.get("ai_assistant_hints") or []
+    if hints:
+        story.append(Spacer(1, 0.08 * inch))
+        story.append(
+            Paragraph(
+                "<b>AI assistant phrasing (indicative only):</b> common wording sometimes "
+                "seen with ChatGPT, Gemini, Claude, etc. — not proof of a specific product.",
+                body,
+            )
+        )
+        for h in hints[:6]:
+            tools = ", ".join(h.get("tools") or [])
+            story.append(
+                Paragraph(f"• {tools}: {h.get('label', '')}", body),
+            )
     story.append(Spacer(1, 0.15 * inch))
+
+    ds = report_data.get("declared_source")
+    if ds and ds.get("url"):
+        story.append(Paragraph("<b>Declared source page</b>", styles["Heading2"]))
+        sim = float(ds.get("document_similarity", 0) or 0)
+        note = ds.get("note") or ""
+        story.append(
+            Paragraph(
+                f"URL: {ds.get('url')} — document match ~{sim:.0%}. {note}",
+                body,
+            )
+        )
+        story.append(Spacer(1, 0.1 * inch))
 
     story.append(Paragraph("<b>Web sources</b>", styles["Heading2"]))
     for s in report_data.get("web_sources", [])[:15]:

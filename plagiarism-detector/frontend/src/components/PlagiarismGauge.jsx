@@ -36,7 +36,7 @@ export default function PlagiarismGauge({ percent }) {
         </div>
       </div>
       <p className="mt-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-        Plagiarism score
+        Similarity index
       </p>
     </div>
   );

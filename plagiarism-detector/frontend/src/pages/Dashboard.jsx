@@ -19,6 +19,9 @@ import PlagiarismGauge from "../components/PlagiarismGauge";
 import SourceBarChart from "../components/SourceBarChart";
 import HeatmapGrid from "../components/HeatmapGrid";
 import HighlightedReport from "../components/HighlightedReport";
+import AiToolHints from "../components/AiToolHints";
+import WebSourceLinks from "../components/WebSourceLinks";
+import CopyUrlButton from "../components/CopyUrlButton";
 
 function checkerActiveIndex(phase, hasDocument, checking, report) {
   if (!hasDocument) return -1;
@@ -111,19 +114,40 @@ export default function Dashboard() {
     }
   }
 
-  async function handlePasteText({ text, title }) {
+  async function handlePasteText({ text }) {
     setErr("");
     setReport(null);
     setPhase("idle");
     setUploading(true);
     try {
-      const { data } = await api.post("/upload-text", { text, title });
+      if (!token) {
+        throw new Error("Not signed in — please sign in again.");
+      }
+      // Same auth pattern as file upload (explicit Bearer), avoids axios header timing issues.
+      const res = await fetch("/upload-text", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          logout();
+          throw new Error(
+            data.error || "Session expired — please sign in again."
+          );
+        }
+        throw new Error(data.error || "Failed to save text");
+      }
       setDocId(data.document_id);
       setFileName(data.filename);
       setPreview(data.preview || "");
       setSource(data.source || "paste");
     } catch (e) {
-      const msg = e.response?.data?.error || e.message || "Failed to save text";
+      const msg = e.message || "Failed to save text";
       setErr(msg);
       throw new Error(msg);
     } finally {
@@ -313,10 +337,16 @@ export default function Dashboard() {
           <div className="grid gap-6 md:grid-cols-2">
             <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
               <h2 className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Plagiarism result
+                Similarity &amp; overlap
               </h2>
               {report ? (
-                <PlagiarismGauge percent={report.plagiarism_percent} />
+                <>
+                  <PlagiarismGauge percent={report.plagiarism_percent} />
+                  <p className="mt-3 text-center text-[11px] leading-relaxed text-slate-500">
+                    Combines sampled sentence matches to the open web and boosts from
+                    overlap with other documents you uploaded in this workspace.
+                  </p>
+                </>
               ) : (
                 <div className="flex h-52 flex-col items-center justify-center gap-2 text-sm text-slate-400">
                   <ShieldCheck className="h-10 w-10 opacity-40" />
@@ -326,17 +356,22 @@ export default function Dashboard() {
             </div>
             <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
               <h2 className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
-                AI detection score
+                AI-generated likelihood
               </h2>
               {report ? (
                 <>
-                  <div className="flex h-40 flex-col items-center justify-center">
+                  <div className="flex h-36 flex-col items-center justify-center">
                     <p className="text-4xl font-bold tabular-nums text-slate-900">
                       {aiPct}%
                     </p>
                     <p className="mt-1 text-xs text-slate-500">
-                      Estimated AI-generated probability
+                      Classifier + statistical heuristics (not a court-grade test)
                     </p>
+                    {report.ai_method && (
+                      <p className="mt-1 font-mono text-[10px] text-slate-400">
+                        Method: {report.ai_method}
+                      </p>
+                    )}
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <div
@@ -344,6 +379,10 @@ export default function Dashboard() {
                       style={{ width: `${aiPct}%` }}
                     />
                   </div>
+                  <AiToolHints
+                    hints={report.ai_assistant_hints}
+                    aiProbability={report.ai_probability}
+                  />
                 </>
               ) : (
                 <div className="flex h-52 flex-col items-center justify-center gap-2 text-sm text-slate-400">
@@ -355,11 +394,39 @@ export default function Dashboard() {
           </div>
 
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-slate-900">Source matches</h2>
+            <h2 className="text-lg font-semibold text-slate-900">Web &amp; source matches</h2>
             <p className="text-sm text-slate-500">
-              Web results compared with TF-IDF, cosine similarity, and sentence
-              embeddings.
+              Retrieval plus lexical and neural similarity. Use{" "}
+              <strong className="font-medium text-slate-600">Copy link</strong> below to
+              capture URLs for citations or review.
             </p>
+            {report?.declared_source?.url && (
+              <div className="mt-3 rounded-xl border border-violet-200 bg-violet-50/80 px-4 py-3 text-sm text-violet-950">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <p className="font-semibold text-violet-900">Declared source page</p>
+                  <CopyUrlButton url={report.declared_source.url} />
+                </div>
+                <a
+                  href={report.declared_source.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 block break-all text-violet-700 underline"
+                >
+                  {report.declared_source.url}
+                </a>
+                <p className="mt-2 text-xs text-violet-900/80">
+                  Match vs full page:{" "}
+                  <span className="tabular-nums font-medium">
+                    {Math.round((report.declared_source.document_similarity || 0) * 100)}%
+                  </span>
+                  {!report.declared_source.page_fetched && report.declared_source.note && (
+                    <span className="mt-1 block text-amber-800">
+                      {report.declared_source.note}
+                    </span>
+                  )}
+                </p>
+              </div>
+            )}
             <div className="mt-4">
               {report ? (
                 <SourceBarChart sources={report.web_sources} />
@@ -369,6 +436,12 @@ export default function Dashboard() {
                 </div>
               )}
             </div>
+            {report && (
+              <WebSourceLinks
+                sources={report.web_sources}
+                declaredSource={report.declared_source}
+              />
+            )}
           </div>
 
           <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-sm">
@@ -405,7 +478,8 @@ export default function Dashboard() {
               )}
             </div>
             <p className="mt-1 text-sm text-slate-500">
-              Sentences flagged against web sources. Internal matches:{" "}
+              Flagged lines link to the closest matching URL when available. Internal
+              matches:{" "}
               {report?.internal_hits?.length
                 ? report.internal_hits
                     .map((x) => `${x.filename} (${(x.similarity * 100).toFixed(0)}%)`)

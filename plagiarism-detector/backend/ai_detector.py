@@ -5,7 +5,7 @@ Falls back to lightweight lexical/statistical heuristics if the model cannot loa
 import math
 import re
 from collections import Counter
-from typing import Dict, Tuple
+from typing import Any, Dict, List, Tuple
 
 _model = None
 _tokenizer = None
@@ -60,6 +60,105 @@ def _load_classifier():
         _model = False  # type: ignore
         _tokenizer = False  # type: ignore
         return None, None
+
+
+def detect_ai_assistant_hints(text: str) -> List[Dict[str, Any]]:
+    """
+    Lightweight phrase markers sometimes seen in output from ChatGPT, Gemini, etc.
+    These are *indicative only* — not proof of which product was used; many tools share wording.
+    """
+    if not text or len(text.strip()) < 20:
+        return []
+
+    t = text
+    t_lower = t.lower()
+    found: List[Dict[str, Any]] = []
+    seen_ids = set()
+
+    def add(
+        hint_id: str,
+        names: List[str],
+        patterns: List[Tuple[str, str]],
+    ) -> None:
+        if hint_id in seen_ids:
+            return
+        for label, pat in patterns:
+            m = re.search(pat, t_lower, re.IGNORECASE | re.DOTALL)
+            if m:
+                span = m.span()
+                raw = t[span[0] : min(span[1] + 40, len(t))].replace("\n", " ")
+                sample = (raw[:120] + "…") if len(raw) > 120 else raw
+                found.append(
+                    {
+                        "id": hint_id,
+                        "tools": names,
+                        "label": label,
+                        "confidence": "indicative",
+                        "detail": (
+                            "Common assistant-style phrasing often associated with these tools; "
+                            "not a definitive attribution."
+                        ),
+                        "sample": sample.strip(),
+                    }
+                )
+                seen_ids.add(hint_id)
+                return
+
+    add(
+        "openai_chatgpt",
+        ["ChatGPT", "OpenAI"],
+        [
+            (
+                "ChatGPT / OpenAI-style",
+                r"\b(as an ai (language )?model|as a language model,? i('m| am)|"
+                r"i'm an ai|i am an ai (language )?model|trained by openai|openai('s)? chatgpt|"
+                r"\bchatgpt\b|gpt-4|gpt-3\.5)",
+            ),
+            (
+                "ChatGPT / OpenAI-style",
+                r"(i don't have (real-time )?internet access|i cannot browse the (web|internet)|"
+                r"i don't have access to the internet)",
+            ),
+        ],
+    )
+    add(
+        "google_gemini",
+        ["Google Gemini", "Gemini"],
+        [
+            (
+                "Gemini / Google AI-style",
+                r"(\bgoogle gemini\b|\bgemini (advanced|ultra|pro)\b|"
+                r"i'm gemini|i am gemini|as gemini,? (i|a))",
+            ),
+            (
+                "Gemini / Google AI-style",
+                r"(google('s)? (large language|ai) model|gemini is (a|an) (multimodal )?model)",
+            ),
+        ],
+    )
+    add(
+        "anthropic_claude",
+        ["Claude", "Anthropic"],
+        [
+            (
+                "Claude / Anthropic-style",
+                r"(\banthropic\b|\bclaude\b.{0,40}\b(ai|assistant|model)\b|"
+                r"as claude,? i)",
+            ),
+        ],
+    )
+    add(
+        "generic_llm",
+        ["AI assistants (generic)"],
+        [
+            (
+                "Generic assistant wording",
+                r"\b(as an ai assistant|as your ai assistant|i'm here to help (you )?as an ai)\b",
+            ),
+        ],
+    )
+
+    return found
 
 
 def predict_ai_probability(text: str) -> Dict[str, float]:

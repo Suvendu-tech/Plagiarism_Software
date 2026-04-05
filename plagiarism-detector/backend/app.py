@@ -7,6 +7,8 @@ import os
 import threading
 import uuid
 from datetime import timedelta
+from typing import Optional
+from urllib.parse import urlparse
 
 import bcrypt
 from dotenv import load_dotenv
@@ -36,6 +38,23 @@ REPORTS_FOLDER = os.path.join(ROOT_DIR, "reports")
 
 ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
 USE_CELERY = os.environ.get("USE_CELERY", "false").lower() == "true"
+
+
+def _normalize_optional_source_url(raw) -> Optional[str]:
+    """Validate optional paste source URL (http/https only)."""
+    if raw is None or not isinstance(raw, str):
+        return None
+    u = raw.strip()
+    if not u:
+        return None
+    if len(u) > 2048:
+        return None
+    if u.startswith("www."):
+        u = "https://" + u
+    p = urlparse(u)
+    if p.scheme not in ("http", "https") or not p.netloc:
+        return None
+    return u
 
 
 def create_app():
@@ -187,11 +206,22 @@ def create_app():
         if not fname.lower().endswith(".txt"):
             fname = f"{fname}.txt"
 
+        raw_src = data.get("source_url")
+        if isinstance(raw_src, str) and raw_src.strip():
+            source_url = _normalize_optional_source_url(raw_src)
+            if not source_url:
+                return jsonify(
+                    {"error": "Invalid source_url — use a full http or https link (e.g. https://…)"}
+                ), 400
+        else:
+            source_url = None
+
         doc = Document(
             user_id=uid,
             filename=fname,
             stored_path=None,
             extracted_text=text,
+            source_url=source_url,
         )
         db.session.add(doc)
         db.session.commit()
@@ -203,6 +233,7 @@ def create_app():
                 "preview": preview_text(text, 2500),
                 "char_count": len(text),
                 "source": "paste",
+                "source_url": source_url,
             }
         ), 201
 
